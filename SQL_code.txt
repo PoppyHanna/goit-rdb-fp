@@ -1,82 +1,93 @@
-USE mydb2;
+CREATE SCHEMA pandemic;
 
+USE pandemic;
 
+SELECT * FROM infectious_cases;
 
-SELECT 
-order_details.id AS order_details_id,
-order_details.order_id,
-order_details.product_id,
-order_details.quantity,
-(SELECT orders.customer_id 
-FROM orders 
-WHERE orders.id = order_details.order_id) 
-AS customer_id
-FROM order_details;
+CREATE TABLE pandemic.countries (
+    country_id INT AUTO_INCREMENT PRIMARY KEY,
+    entity VARCHAR(200),
+    code VARCHAR(20)
+);
 
+INSERT INTO pandemic.countries (entity, code)
+SELECT DISTINCT Entity, Code
+FROM pandemic.infectious_cases;
 
+CREATE TABLE pandemic.infectious_cases_normalized (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    country_id INT,
+    Year INT,
+    Number_yaws VARCHAR(50),
+    polio_cases VARCHAR(50),
+    cases_guinea_worm VARCHAR(50),
+    Number_rabies VARCHAR(50),
+    Number_malaria VARCHAR(50),
+    Number_hiv VARCHAR(50),
+    Number_tuberculosis VARCHAR(50),
+    Number_smallpox VARCHAR(50),
+    Number_cholera_cases VARCHAR(50),
+    FOREIGN KEY (country_id) REFERENCES pandemic.countries(country_id)
+);
 
-SELECT 
-order_details.id AS order_details_id,
-order_details.order_id,
-order_details.product_id,
-order_details.quantity
-FROM order_details
-WHERE order_details.order_id IN (
-SELECT orders.id 
-FROM orders 
-WHERE orders.shipper_id = 3);
-
-
-
-SELECT 
-temp_table.order_id,
-AVG(temp_table.quantity) AS avg_quantity
-FROM (SELECT * FROM order_details WHERE quantity > 10) AS temp_table
-GROUP BY temp_table.order_id;
-
-
-
-
-WITH TemporalTable AS (
-select *
-from order_details 
-WHERE quantity > 10
+INSERT INTO pandemic.infectious_cases_normalized (
+    country_id, Year,
+    Number_yaws, polio_cases, cases_guinea_worm,
+    Number_rabies, Number_malaria, Number_hiv,
+    Number_tuberculosis, Number_smallpox, Number_cholera_cases
 )
 SELECT 
-order_id,
-AVG(quantity) AS avg_quantity
-FROM TemporalTable 
-GROUP BY order_id;
+    c.country_id,
+    i.Year,
+    i.Number_yaws, i.polio_cases, i.cases_guinea_worm,
+    i.Number_rabies, i.Number_malaria, i.Number_hiv,
+    i.Number_tuberculosis, i.Number_smallpox, i.Number_cholera_cases
+FROM pandemic.infectious_cases i
+JOIN pandemic.countries c
+    ON i.Entity = c.entity AND i.Code = c.code;
 
+SELECT COUNT(*) FROM infectious_cases;
 
+SELECT
+    entity,
+    code,
+    AVG(number_rabies) AS avg_rabies,
+    MIN(number_rabies) AS min_rabies,
+    MAX(number_rabies) AS max_rabies,
+    SUM(number_rabies) AS sum_rabies
+FROM infectious_cases
+WHERE number_rabies IS NOT NULL 
+  AND number_rabies <> ''
+GROUP BY entity, code
+ORDER BY avg_rabies DESC
+LIMIT 10;
 
-DROP FUNCTION IF EXISTS Division;
-
+SELECT
+    Year,
+    MAKEDATE(Year, 1) AS first_january,
+    CURDATE() AS today_date,
+    TIMESTAMPDIFF(
+        YEAR,
+        MAKEDATE(Year, 1),
+        CURDATE()
+    ) AS years_difference
+FROM infectious_cases;
 
 DELIMITER $$
 
-CREATE FUNCTION Division(first_number FLOAT, second_number FLOAT) 
-RETURNS FLOAT
+CREATE FUNCTION years_diff_from_year(input_year INT)
+RETURNS INT
 DETERMINISTIC
 BEGIN
-DECLARE result FLOAT;
-SET result = first_number / second_number;
-RETURN result;
+    RETURN TIMESTAMPDIFF(YEAR, MAKEDATE(input_year, 1), CURDATE());
+END$$
 
-END $$
-
-DELIMITER ; 
-
-
+DELIMITER ;
 
 SELECT 
-id,
-quantity,
-Division(quantity, 3) AS divided_quantity
-FROM order_details;
-
-
-
+    Year,
+    years_diff_from_year(Year) AS years_difference
+FROM infectious_cases;
 
 
 
