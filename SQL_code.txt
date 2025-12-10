@@ -1,0 +1,82 @@
+USE mydb2;
+
+
+
+SELECT 
+order_details.id AS order_details_id,
+order_details.order_id,
+order_details.product_id,
+order_details.quantity,
+(SELECT orders.customer_id 
+FROM orders 
+WHERE orders.id = order_details.order_id) 
+AS customer_id
+FROM order_details;
+
+
+
+SELECT 
+order_details.id AS order_details_id,
+order_details.order_id,
+order_details.product_id,
+order_details.quantity
+FROM order_details
+WHERE order_details.order_id IN (
+SELECT orders.id 
+FROM orders 
+WHERE orders.shipper_id = 3);
+
+
+
+SELECT 
+temp_table.order_id,
+AVG(temp_table.quantity) AS avg_quantity
+FROM (SELECT * FROM order_details WHERE quantity > 10) AS temp_table
+GROUP BY temp_table.order_id;
+
+
+
+
+WITH TemporalTable AS (
+select *
+from order_details 
+WHERE quantity > 10
+)
+SELECT 
+order_id,
+AVG(quantity) AS avg_quantity
+FROM TemporalTable 
+GROUP BY order_id;
+
+
+
+DROP FUNCTION IF EXISTS Division;
+
+
+DELIMITER $$
+
+CREATE FUNCTION Division(first_number FLOAT, second_number FLOAT) 
+RETURNS FLOAT
+DETERMINISTIC
+BEGIN
+DECLARE result FLOAT;
+SET result = first_number / second_number;
+RETURN result;
+
+END $$
+
+DELIMITER ; 
+
+
+
+SELECT 
+id,
+quantity,
+Division(quantity, 3) AS divided_quantity
+FROM order_details;
+
+
+
+
+
+
